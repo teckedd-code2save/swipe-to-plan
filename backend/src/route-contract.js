@@ -74,10 +74,10 @@ function departureTime(value, now) {
 
 export function parseRouteRequest(value, { now = Date.now } = {}) {
   object(value, 'request', ['origin', 'stops', 'mode', 'departureAt', 'requestId', 'itineraryRevision']);
-  if (!Array.isArray(value.stops) || value.stops.length !== 1) throw new InputError('stops must contain exactly one selected destination. Request each journey separately.');
+  if (!Array.isArray(value.stops) || value.stops.length < 1 || value.stops.length > 3) throw new InputError('stops must contain between one and three selected destinations in itinerary order.');
   const mode = value.mode === undefined ? 'DRIVE' : value.mode;
   if (!MODES.includes(mode)) throw new InputError(`mode must be one of ${MODES.join(', ')}.`);
-  const brief = { origin: location(value.origin, 'origin'), stops: [location(value.stops[0], 'stops[0]')], mode };
+  const brief = { origin: location(value.origin, 'origin'), stops: value.stops.map((stop, index) => location(stop, `stops[${index}]`)), mode };
   if (value.departureAt !== undefined) brief.departureAt = departureTime(value.departureAt, now());
   if (value.requestId !== undefined) brief.requestId = string(value.requestId, 'requestId', 160);
   if (value.itineraryRevision !== undefined) {
@@ -92,7 +92,8 @@ export function navigationUrl(brief) {
   const url = new URL('https://www.google.com/maps/dir/');
   url.searchParams.set('api', '1');
   url.searchParams.set('origin', point(brief.origin));
-  url.searchParams.set('destination', point(brief.stops[0]));
+  url.searchParams.set('destination', point(brief.stops.at(-1)));
+  if (brief.stops.length > 1) url.searchParams.set('waypoints', brief.stops.slice(0, -1).map(point).join('|'));
   url.searchParams.set('travelmode', { DRIVE: 'driving', WALK: 'walking', TRANSIT: 'transit' }[brief.mode]);
   return url.toString();
 }
