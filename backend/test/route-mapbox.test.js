@@ -121,7 +121,7 @@ test('multi-stop response must retain ordered stop coverage and coherent per-leg
   const good={distance:3000,duration:300,legs:[{distance:1500,duration:150},{distance:1500,duration:150}],
     geometry:{type:'LineString',coordinates:[[0,0],[0.01,0.01],[0.02,0.02]]}};
   for(const route of [
-    {...good,geometry:{type:'LineString',coordinates:[[0,0],[0.02,0.02]]}},
+    {...good,geometry:{type:'LineString',coordinates:[[0,0],[0.02,0],[0.02,0.02]]}},
     {...good,distance:5000},
     {...good,legs:[{distance:1500,duration:150}]},
   ]) await rejects(service(async()=>response({code:'Ok',routes:[route]})).estimate(body),'routes_bad_response');
