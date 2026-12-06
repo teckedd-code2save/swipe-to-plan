@@ -188,3 +188,18 @@ test('ready chrome is scoped to its open plan and returning to chat retains acco
   await studio({planOpen:true,planView:'itinerary'});assert.equal(document.querySelector('.chat-studio.ready-open'),null);
   await studio({planView:'checklist',discovery:{},discoveryPanel:React.createElement('p',null,'Synthetic discovery')});assert.equal(document.querySelector('.chat-studio.ready-open'),null);
 });
+
+
+test('journey sheet opens the complete selected outing in Maps and discloses unfilled visits',async()=>{
+  const plan=syntheticRoutePlan();plan.stops.splice(1,0,{id:'unfilled-middle',item:null});
+  await render({plan});await start();await click('Drive');
+  const link=document.querySelector('.gr-full-route a');assert.ok(link);
+  const url=new URL(link.href);
+  assert.equal(url.searchParams.get('origin'),'5.55,-0.2');
+  assert.equal(url.searchParams.get('waypoints'),'5.56,-0.18');
+  assert.equal(url.searchParams.get('destination'),'5.56,-0.18');
+  assert.equal(url.searchParams.get('travelmode'),'driving');
+  assert.match(document.querySelector('.gr-full-route').textContent,/2 selected stops included/);
+  assert.match(document.querySelector('.gr-full-route').textContent,/1 unfilled visit is left out/);
+  assert.equal(estimates.length,0);assert.equal(gps.length,0);
+});
