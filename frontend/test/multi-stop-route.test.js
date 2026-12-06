@@ -17,7 +17,7 @@ const response=()=>({
   trafficAware:true,trafficBasis:'live_and_typical_where_available',distanceMeters:6000,durationSeconds:600,
   selectedStops:legs.map(item=>({id:item.stop.id,entityId:item.stop.item.entityId,name:item.stop.item.name,coordinates:item.stop.item.coordinates})),
   legs:[
-    {from:{id:'origin',coordinates:origin.coordinates},to:{id:'visit-1',entityId:'venue-a',name:'Cafe',coordinates:stops[0].item.coordinates},source:'mapbox',mode:'DRIVE',measuredAt:'2026-12-06T12:00:00.000Z',departureAt:null,distanceMeters:1000,durationSeconds:100},
+    {from:{coordinates:origin.coordinates},to:{id:'visit-1',entityId:'venue-a',name:'Cafe',coordinates:stops[0].item.coordinates},source:'mapbox',mode:'DRIVE',measuredAt:'2026-12-06T12:00:00.000Z',departureAt:null,distanceMeters:1000,durationSeconds:100},
     {from:{id:'visit-1',entityId:'venue-a',name:'Cafe',coordinates:stops[0].item.coordinates},to:{id:'visit-2',entityId:'venue-b',name:'Gallery',coordinates:stops[1].item.coordinates},source:'mapbox',mode:'DRIVE',measuredAt:'2026-12-06T12:00:00.000Z',departureAt:null,distanceMeters:2000,durationSeconds:200},
     {from:{id:'visit-2',entityId:'venue-b',name:'Gallery',coordinates:stops[1].item.coordinates},to:{id:'visit-3',entityId:'venue-a',name:'Cafe again',coordinates:stops[2].item.coordinates},source:'mapbox',mode:'DRIVE',measuredAt:'2026-12-06T12:00:00.000Z',departureAt:null,distanceMeters:3000,durationSeconds:300},
   ],
