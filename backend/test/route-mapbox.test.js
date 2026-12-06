@@ -22,7 +22,7 @@ for(const mode of ['DRIVE','WALK'])test(`Mapbox ${mode} uses one coordinate-only
   let calls=0;const body={...raw(),mode},before=structuredClone(body);
   const result=await service(async(input,options)=>{
     calls++;const url=new URL(input);assert.equal(url.origin,'https://api.mapbox.com');assert.match(url.pathname,new RegExp(`/mapbox/${mode==='DRIVE'?'driving-traffic':'walking'}/0,0;0.01,0.01$`));
-    assert.equal(url.searchParams.get('access_token'),secret);assert.equal(url.searchParams.get('overview'),'simplified');assert.equal(url.searchParams.get('geometries'),'geojson');assert.equal(url.searchParams.get('radiuses'),'1000;1000');assert.equal(url.searchParams.get('steps'),'false');assert.equal(url.searchParams.has('depart_at'),false);
+    assert.equal(url.searchParams.get('access_token'),secret);assert.equal(url.searchParams.get('overview'),'full');assert.equal(url.searchParams.get('geometries'),'geojson');assert.equal(url.searchParams.get('radiuses'),'1000;1000');assert.equal(url.searchParams.get('steps'),'false');assert.equal(url.searchParams.has('depart_at'),false);
     assert.equal(options.redirect,'error');assert.equal(options.method,'GET');assert.equal(options.body,undefined);assert.ok(options.signal instanceof AbortSignal);
     const payload=data();payload.routes[0].secret=secret;payload.routes[0].geometry.secret=secret;payload.message=secret;return response(payload);
   }).estimate(body);
@@ -90,4 +90,39 @@ test('a stalled cancellation hook cannot defeat the route deadline',async()=>{
 test('a transport returning headers after timeout cannot retain a late response body',async()=>{
   let finish,cancelled=0;const pending=service(()=>new Promise(resolve=>finish=resolve),{timeoutMs:10}).estimate(raw());
   await rejects(pending,'routes_timeout');finish(new Response(new ReadableStream({cancel(){cancelled++;}})));await new Promise(resolve=>setImmediate(resolve));assert.equal(cancelled,1);
+});
+
+test('one Mapbox request measures three ordered visits, including a repeated venue, with per-leg totals',async()=>{
+  const body={...raw(),stops:[
+    {id:'visit-2',entityId:'same-venue',coordinates:{lat:0.01,lng:0.01}},
+    {id:'visit-3',entityId:'other-venue',coordinates:{lat:0.02,lng:0.02}},
+    {id:'visit-4',entityId:'same-venue',coordinates:{lat:0.03,lng:0.03}},
+  ]};
+  let calls=0;
+  const result=await service(async(input)=>{
+    calls++;const url=new URL(input);
+    assert.match(url.pathname,/0,0;0.01,0.01;0.02,0.02;0.03,0.03$/);
+    assert.equal(url.searchParams.get('radiuses'),'1000;1000;1000;1000');
+    return response({code:'Ok',routes:[{
+      distance:6000,duration:600,legs:[{distance:1000,duration:100},{distance:2000,duration:200},{distance:3000,duration:300}],
+      geometry:{type:'LineString',coordinates:[[0,0],[0.01,0.01],[0.02,0.02],[0.03,0.03]]},
+    }]});
+  }).estimate(body);
+  assert.equal(calls,1);
+  assert.deepEqual(result.selectedStops.map(stop=>stop.id),['visit-2','visit-3','visit-4']);
+  assert.deepEqual(result.legs.map(leg=>[leg.from.id,leg.to.id]),[['visit-1','visit-2'],['visit-2','visit-3'],['visit-3','visit-4']]);
+  assert.equal(result.legs[0].from.entityId,'same-venue');
+  assert.equal(result.legs[2].to.entityId,'same-venue');
+  assert.equal(result.distanceMeters,6000);
+  assert.equal(result.durationSeconds,600);
+});
+test('multi-stop response must retain ordered stop coverage and coherent per-leg totals',async()=>{
+  const body={...raw(),stops:[raw().stops[0],{id:'visit-3',coordinates:{lat:0.02,lng:0.02}}]};
+  const good={distance:3000,duration:300,legs:[{distance:1500,duration:150},{distance:1500,duration:150}],
+    geometry:{type:'LineString',coordinates:[[0,0],[0.01,0.01],[0.02,0.02]]}};
+  for(const route of [
+    {...good,geometry:{type:'LineString',coordinates:[[0,0],[0.02,0.02]]}},
+    {...good,distance:5000},
+    {...good,legs:[{distance:1500,duration:150}]},
+  ]) await rejects(service(async()=>response({code:'Ok',routes:[route]})).estimate(body),'routes_bad_response');
 });
