@@ -27,7 +27,7 @@ export default function RouteGuide({plan,checks,initialStopId,onTiming,routeScop
     api.actionCapabilities(controller.signal).then(data=>{if(live)setCapability({status:'ready',...data});}).catch(()=>{if(live)setCapability({status:'unavailable'});});
     return()=>{live=false;controller.abort();};
   },[]);
-  const enabled=capability.status==='ready'&&routeCapabilityEnabled(capability);
+  const enabled=capability.status==='ready'&&routeCapabilityEnabled(capability),fullRouteReady=!!startingLocation(origin)?.coordinates&&fullLegs.length>1&&fullLegs.length<=3&&fullLegs.every(item=>!!routeLocation(item.stop)?.coordinates);
   const startPoint=leg?.from?routeLocation(leg.from):startingLocation(origin),endPoint=routeLocation(leg?.stop);
   const coordinateNotice=enabled&&startPoint&&(!startPoint.coordinates||!endPoint?.coordinates)?(!startPoint.coordinates?'Choose a starting area with a map pin or use current location. Typed addresses still work in Maps.':'This place has no verified map pin. Open directions in Maps.'):'';
   const supported=enabled&&Array.isArray(capability.modes)&&capability.modes.includes(routeModes[mode]);
@@ -75,7 +75,7 @@ export default function RouteGuide({plan,checks,initialStopId,onTiming,routeScop
       <p className="pg-note pg-estimate-availability" id={estimateNoteId} role={capability.status==='loading'?'status':undefined}>{capability.status==='loading'?'Checking estimates. Maps is available below.':!enabled?'In-app estimates are unavailable. Get routes and travel times in Maps.':!mode?'Compare routes in Maps, or choose a mode to estimate here.':!supported?(mode==='transit'?'No in-app estimate for this mode. Mapbox does not support transit. Try Maps.':'No in-app estimate for this mode. Try Maps.'):<>Estimate for leaving now, not your scheduled outing. Sends your start and destination to {routeProviderName(capability.routeProvider)}; your start is not saved.</>}</p>
       {supported&&coordinateNotice&&<p className="pg-note">{coordinateNotice}</p>}
       <div className="pg-journey-actions">
-        {supported&&<button className="pl-secondary-button" type="submit" aria-describedby={estimateNoteId} disabled={(!leg.from&&!startingLocation(origin))||state.status==='loading'}>{state.status==='loading'?'Estimating journey…':'Estimate this journey'}</button>}{enabled&&fullLegs.length>1&&fullLegs.length<=3&&origin&&['driving','walking'].includes(mode)&&<button className="pl-secondary-button" type="button" onClick={estimateFullOuting} disabled={fullState.status==='loading'}>{fullState.status==='loading'?'Estimating full outing…':'Estimate full outing'}</button>}
+        {supported&&<button className="pl-secondary-button" type="submit" aria-describedby={estimateNoteId} disabled={(!leg.from&&!startingLocation(origin))||state.status==='loading'}>{state.status==='loading'?'Estimating journey…':'Estimate this journey'}</button>}{enabled&&fullRouteReady&&['driving','walking'].includes(mode)&&<button className="pl-secondary-button" type="button" onClick={estimateFullOuting} disabled={fullState.status==='loading'}>{fullState.status==='loading'?'Estimating full outing…':'Estimate full outing'}</button>}
         <a className="pl-button" href={routeLink(leg,mode,origin)} target="_blank" rel="noreferrer">{!mode?'Compare routes in Maps':'Open in Maps'}<Icon name="arrowUpRight" size={16}/></a>
       </div>
       {state.status==='loading'&&<span className="pg-sr-only" role="status">Estimating journey…</span>}
