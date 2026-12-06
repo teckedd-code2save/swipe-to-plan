@@ -14,6 +14,7 @@ const ERRORS = {
   routes_budget_exceeded: [429, 'This app has reached its daily route-request limit. Use Maps or try after the next UTC day.'],
   routes_budget_unavailable: [503, 'Route request accounting is unavailable. No provider request was started. Use Maps.'],
   routes_unsupported_mode: [422, 'This provider does not support this travel mode. Use Maps instead.'],
+  routes_multi_stop_unsupported: [422, 'This provider cannot measure a multi-stop outing. Use Maps for the full route.'],
   routes_coordinates_required: [422, 'This provider needs coordinates for both places. Choose an area with a map pin or use Maps.'],
   routes_departure_unsupported: [422, 'Only leaving-now estimates are supported by this adapter. Use Maps for a scheduled trip.'],
   provider_display_incompatible: [503, 'This provider cannot be used with this map. Directions are still available.'],
