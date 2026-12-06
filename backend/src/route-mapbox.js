@@ -35,13 +35,20 @@ function distanceToSegmentMeters(point,start,end){
 function orderedGeometryCoversStops(geometry,points){
   const coords=geometry?.coordinates;
   if(geometry?.type!=='LineString'||!Array.isArray(coords)||coords.length<2||coords.length>5000||!coords.every(coordinatePair))return false;
-  let cursor=0;
+  let progress=-1;
   for(const point of points){
-    const target=[point.coordinates.lng,point.coordinates.lat];let found=false;
-    for(let index=cursor;index<coords.length-1;index++){
-      if(distanceToSegmentMeters(target,coords[index],coords[index+1])<=SNAP_RADIUS_METERS+1){cursor=index;found=true;break;}
+    const target=[point.coordinates.lng,point.coordinates.lat];let match=null;
+    for(let index=Math.max(0,Math.floor(progress));index<coords.length-1;index++){
+      const start=coords[index],end=coords[index+1],lat0=radians(target[1]);
+      const scaleX=Math.cos(lat0)*111320,scaleY=110574;
+      const p=[target[0]*scaleX,target[1]*scaleY],a=[start[0]*scaleX,start[1]*scaleY],b=[end[0]*scaleX,end[1]*scaleY];
+      const dx=b[0]-a[0],dy=b[1]-a[1],length=dx*dx+dy*dy;
+      const t=length?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/length)):0;
+      const distance=distanceToSegmentMeters(target,start,end),candidate=index+t;
+      if(distance<=SNAP_RADIUS_METERS+1&&candidate>progress+0.000001){match=candidate;break;}
     }
-    if(!found)return false;
+    if(match===null)return false;
+    progress=match;
   }
   return true;
 }
