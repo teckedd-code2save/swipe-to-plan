@@ -1,5 +1,5 @@
 import {startingLocation} from './route-start.js';
-const point=place=>place.coordinates?(`${place.coordinates.lat},${place.coordinates.lng}`):`${place.name}, ${place.address||''}`;
+const point=place=>place.coordinates?`${place.coordinates.lat},${place.coordinates.lng}`:`${place.name}, ${place.address||''}`;
 export function routeLegs(plan) {
   const stops=(plan?.stops||[]).filter(stop=>stop.item);
   return stops.map((stop,index)=>({stop,from:index?stops[index-1]:null,label:index?`${stops[index-1].item.name} → ${stop.item.name}`:`Your starting point → ${stop.item.name}`}));
