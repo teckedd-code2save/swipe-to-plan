@@ -9,6 +9,7 @@ function waypoint(point) {
 }
 
 export function buildGoogleRouteRequest(brief) {
+  if (brief.stops.length !== 1) throw new RouteActionError('routes_multi_stop_unsupported');
   const body = {
     origin: waypoint(brief.origin), destination: waypoint(brief.stops[0]),
     travelMode: brief.mode, computeAlternativeRoutes: false, units: 'METRIC',
@@ -45,6 +46,7 @@ function checkFallback(payload, mode) {
 export function createGoogleRouteAdapter({ apiKey, fetchImpl = globalThis.fetch, now = Date.now, timeoutMs = 12000 } = {}) {
   const configured = typeof apiKey === 'string' && !!apiKey.trim();
   return {
+    validate(brief) { if (brief.stops.length !== 1) throw new RouteActionError('routes_multi_stop_unsupported'); },
     capabilities: () => ({ routeEstimates: configured, routeProvider: 'google_routes', modes: [...MODES], bookingSubmission: false, confirmedBookings: false }),
     async estimate(raw) {
       const brief = parseRouteRequest(raw, { now });
