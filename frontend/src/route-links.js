@@ -14,3 +14,20 @@ export function routeLink(leg,mode='',startingPoint='') {
   if(['walking','driving','transit'].includes(mode))url.searchParams.set('travelmode',mode);
   return url.href;
 }
+
+// A single external handoff lets Maps calculate the complete sequence. Unfilled
+// slots are deliberately omitted; callers disclose that rather than implying
+// every requested visit has a selected destination.
+export function fullRouteLink(plan,mode='',startingPoint='') {
+  const stops=(plan?.stops||[]).filter(stop=>stop?.item);
+  if(!stops.length)return null;
+  const url=new URL('https://www.google.com/maps/dir/');
+  url.searchParams.set('api','1');
+  const origin=startingLocation(startingPoint);
+  if(origin)url.searchParams.set('origin',origin.coordinates?`${origin.coordinates.lat},${origin.coordinates.lng}`:origin.address);
+  url.searchParams.set('destination',point(stops.at(-1).item));
+  const waypoints=stops.slice(0,-1).map(stop=>point(stop.item));
+  if(waypoints.length)url.searchParams.set('waypoints',waypoints.join('|'));
+  if(['walking','driving','transit'].includes(mode))url.searchParams.set('travelmode',mode);
+  return url.href;
+}

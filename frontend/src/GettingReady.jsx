@@ -8,7 +8,7 @@ import BookingAction from './BookingAction.jsx';
 import VenueContact from './VenueContact.jsx';
 import {checkedVisit,reportedPrice} from './decision-evidence.js';
 import {startingLocation} from './route-start.js';
-import {routeLink} from './route-links.js';
+import {routeLink,fullRouteLink} from './route-links.js';
 import {needsTiming} from './timing.js';
 import {journeyPoints} from './journey-map.js';
 import {safeContactWebsite} from '../../shared/venue-contact.js';
@@ -45,6 +45,9 @@ function ReadyExperience({plan,checks,route,routeScope,bookingScope,onApplyTimin
   const timeLabel=pendingTime?'Choose time':`${dateLabel(plan.request.date)} · ${plan.request.startTime}`;
   const stopNumber=stop=>plan.stops.findIndex(item=>item.id===stop.id)+1;
   const selectedIndex=stopNumber(selected);
+  const selectedStops=plan.stops.filter(stop=>stop.item);
+  const unfilledCount=plan.stops.length-selectedStops.length;
+  const outingMapLink=fullRouteLink(plan,route.mode,route.origin);
   const title=({group:'At this map pin',start:'Your starting point',timing:'When to go',contacts:place.name,booking:'Prepare an enquiry',journey:'Getting there',contactList:'Contact your stops',stop:place.name})[view];
   const subtitle=['stop','contacts','booking','journey'].includes(view)?`Stop ${selectedIndex} · ${visitTime(selected)}`:view==='group'?(pinChoices.some(point=>point.isOrigin)?'START & VISITS':'CHOOSE A VISIT'):view==='start'?'THIS JOURNEY ONLY':view==='contactList'?'NOTHING SENT OR BOOKED':'YOUR OUTING';
   let primary;
@@ -78,7 +81,8 @@ function ReadyExperience({plan,checks,route,routeScope,bookingScope,onApplyTimin
       {view==='contactList'&&<div className="gr-contact-list"><p>Choose a visit to see its contact details or prepare an enquiry.</p>{filled.map((stop,index)=><button className="gr-action-row" key={stop.id} type="button" onClick={()=>{route.selectStop(stop.id);next('contacts');}}><span className="gr-stop-number">{stopNumber(stop)}</span><span><strong>{stop.item.name}</strong><small>{visitTime(stop)}</small></span><Icon name="arrow" size={16}/></button>)}</div>}
       {view==='contacts'&&<><button type="button" className="gr-action-row" onClick={()=>next('booking')}><Icon name="edit" size={18}/><span><strong>Prepare enquiry & track reply</strong><small>You review the details and make contact.</small></span><Icon name="arrow" size={16}/></button><VenueContact compact place={place} scope={bookingScope} context={[routeScope,selected.id,plan.request.date]}/></>}
       {view==='booking'&&<BookingAction compact onTiming={onApplyTiming?()=>next('timing'):undefined} scope={bookingScope} context={routeScope} plan={plan} stop={selected} place={place}/>}
-      {view==='journey'&&<><div className="gr-journey-path"><span>{route.leg.from?`Stop ${stopNumber(route.leg.from)} · ${route.leg.from.item.name}`:startLabel}</span><Icon name="arrow" size={17}/><strong>{selectedIndex} · {selected.item.name}</strong></div>{!route.leg.from&&<button type="button" className="gr-text-button" onClick={()=>next('start')}>{hasStart?'Change start':'Choose a starting point'}<Icon name="pin" size={15}/></button>}<div className="pg-modes" role="group" aria-label="Travel mode">{[['driving','Drive'],['walking','Walk'],['transit','Transit'],['','Compare']].map(([value,label])=><button type="button" key={value} aria-pressed={route.mode===value} onClick={()=>route.changeMode(value)}>{label}</button>)}</div>{route.journeyForm}</>}
+      {view==='journey'&&<><div className="gr-journey-path"><span>{route.leg.from?`Stop ${stopNumber(route.leg.from)} · ${route.leg.from.item.name}`:startLabel}</span><Icon name="arrow" size={17}/><strong>{selectedIndex} · {selected.item.name}</strong></div>{!route.leg.from&&<button type="button" className="gr-text-button" onClick={()=>next('start')}>{hasStart?'Change start':'Choose a starting point'}<Icon name="pin" size={15}/></button>}<div className="pg-modes" role="group" aria-label="Travel mode">{[['driving','Drive'],['walking','Walk'],['transit','Transit'],['','Compare']].map(([value,label])=><button type="button" key={value} aria-pressed={route.mode===value} onClick={()=>route.changeMode(value)}>{label}</button>)}</div>{route.journeyForm}
+        {selectedStops.length>1&&outingMapLink&&<div className="gr-full-route"><a className="gr-text-button" href={outingMapLink} target="_blank" rel="noreferrer">Open full outing in Maps<Icon name="arrowUpRight" size={15}/></a><p className="pg-note">{unfilledCount?(`${selectedStops.length} selected stops included. ${unfilledCount} unfilled ${unfilledCount===1?'visit is':'visits are'} left out.`):'Includes every selected stop in itinerary order.'} {hasStart?`Starts from ${startLabel}.`:'Choose a starting point in Maps; Unstressed has not accessed your location.'}</p></div>}</>}
     </ReadySheet>}
   </section>;
 }

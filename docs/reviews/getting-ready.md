@@ -30,3 +30,10 @@ Behavior coverage includes automatic map loading without GPS/estimate requests; 
 Rendered desktop/mobile layouts, native keyboard focus trapping, safe-area and virtual-keyboard behavior remain to be checked on the deployed build. The local checks above exercise DOM behavior and do not establish pixel or physical-device behavior. No production-complete claim is made by this local implementation.
 
 Historical map review documents describe the old explicit tile-load gate. This redesign intentionally supersedes that gate with automatic display; provider estimate activation and request safety are unchanged.
+
+
+## Full outing navigation handoff
+
+The journey sheet now offers one Google Maps handoff for all selected stops in itinerary order, in addition to the existing per-leg directions and optional one-leg in-app estimate. It uses the user's explicitly selected start when present; otherwise it leaves the origin unset for Maps to choose. Unfilled visit slots are excluded from the external route and disclosed in the UI. Repeated visits remain separate waypoints. This action does not request GPS, call a routing provider, or claim that Unstressed measured the complete route.
+
+Automated coverage checks explicit coordinate/address origins, no-origin behavior, one-stop and empty plans, travel-mode selection, repeated destinations and unfilled gaps. The existing per-leg handoff remains covered separately.
