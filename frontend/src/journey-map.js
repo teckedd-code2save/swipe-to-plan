@@ -30,7 +30,7 @@ export function journeyRouteGeometry(estimate,points,selectedStopId){
     if(!origin?.coordinates||ordered.length!==selected.length||!estimate.legs||estimate.legs.length!==selected.length)return null;
     if(!selected.every((stop,index)=>{
       const point=ordered[index],from=index?ordered[index-1]:origin,leg=estimate.legs[index];
-      return point?.stopId===stop.id&&leg?.from?.id===from.stopId&&leg?.to?.id===stop.id&&
+      return point?.stopId===stop.id&&(index===0||leg?.from?.id===from.stopId)&&leg?.to?.id===stop.id&&
         leg.from.coordinates?.lat===from.coordinates?.[0]&&leg.from.coordinates?.lng===from.coordinates?.[1]&&
         leg.to.coordinates?.lat===point.coordinates?.[0]&&leg.to.coordinates?.lng===point.coordinates?.[1];
     }))return null;
