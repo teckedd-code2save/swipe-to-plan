@@ -5,6 +5,7 @@ import {resultPreview,comparisonPreviewText} from './result-preview.js';
 import {decisionStops} from './decision-evidence.js';
 import AgentReply from './AgentReply.jsx';
 import {selectedPlaceGap} from '../../shared/selection-evidence.js';
+import JourneySurface from './JourneySurface.jsx';
 
 function PreviewPlace({stop,index,onPlace}) {
   const [failed,setFailed]=useState(false),item=stop.item;
@@ -13,6 +14,7 @@ function PreviewPlace({stop,index,onPlace}) {
 }
 
 export default function RecommendationPreview({plan,onPlace,onMore,comparisonText='',previous=false,current=false}) {
+  const [showJourney,setShowJourney]=useState(false);
   const preview=resultPreview(plan);
   if(!preview)return null;
   const filled=preview.stops.filter(stop=>stop.item).length,total=preview.stops.length,options=resultsReady(plan,null).count;
@@ -21,9 +23,11 @@ export default function RecommendationPreview({plan,onPlace,onMore,comparisonTex
     <div className="cs-preview-heading"><Icon name="leaf" size={17}/><strong>{previous?'Previous results':current?'Current results':preview.title}</strong>{comparisonText&&<span>Compared</span>}</div>
     {lead&&<div className="cs-preview-lead"><AgentReply text={lead} stops={decisionStops(plan)} onPlace={onPlace}/></div>}
     <p className="cs-preview-count">{filled===total?`${total} planned ${total===1?'stop':'stops'}`:`${filled} of ${total} stops found`} · {options} {options===1?'place':'places'} to explore</p>
+    <button type="button" className="cs-preview-journey-toggle" aria-expanded={showJourney} onClick={()=>setShowJourney(value=>!value)}><Icon name="map" size={14}/>{showJourney?'Hide journey summary':'Show journey summary'}</button>
+    {showJourney&&<JourneySurface plan={plan} onOpenResults={onMore}/>}
     <ol className="cs-preview-places">{preview.stops.map((stop,index)=><PreviewPlace key={`${stop.id}:${index}:${stop.item?.id||'missing'}`} stop={stop} index={index} onPlace={onPlace}/>)}</ol>
     {preview.alternatives.length>0&&<p className="cs-preview-caution">{preview.alternatives.length} nearby alternatives are available in results. They are not selected visits.</p>}
-    {preview.warnings.map((warning,index)=><p className="cs-preview-caution" key={index}>{warning}</p>)}
+    {preview.warnings.length>0&&<p className="cs-preview-caution">{preview.warnings.join(' ')}</p>}
     <button type="button" className="cs-preview-more" onClick={onMore}>View results<Icon name="arrow" size={16}/></button>
   </section>;
 }

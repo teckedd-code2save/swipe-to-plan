@@ -17,7 +17,7 @@ test('venue overview keeps detailed evidence in the practical tab and compact co
 test('chat results omit blanket disclaimer but preserve specific warnings',async()=>{
  const code=await source('RecommendationPreview.jsx');
  assert.doesNotMatch(code,/cs-preview-limits/);
- assert.match(code,/preview.warnings.map/);
+ assert.match(code,/preview\.warnings\.join\(/);
 });
 test('web mark follows native open-U geometry and typography',async()=>{
  const icons=await source('PlannerIcons.jsx'),css=await source('venue-polish.css');
