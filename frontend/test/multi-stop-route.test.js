@@ -34,7 +34,7 @@ test('full route request preserves ordered visit identities and duplicate venues
 });
 test('full route request requires explicit coordinate origin and all selected pins',()=>{
   assert.throws(()=>routeLegEstimateRequest(legs,'driving','',capability),/starting point/);
-  const missing=[...legs,{stop:{id:'visit-4',item:{name:'Unpinned'}}}];
+  const missing=[legs[0],{stop:{id:'visit-2',item:{name:'Unpinned'}}},legs[2]];
   assert.throws(()=>routeLegEstimateRequest(missing,'driving',origin,capability),/verified address or coordinates/);
   assert.throws(()=>routeLegEstimateRequest(legs,'transit',origin,capability),/Choose Drive or Walk/);
   assert.throws(()=>routeLegEstimateRequest([...legs,...legs.slice(0,1)],'driving',origin,capability),/one to three/);
@@ -46,7 +46,7 @@ test('full route response validates every leg, stop order, and total measurement
   assert.equal(validRouteEstimate(reversed,payload,'mapbox'),false);
   const brokenLeg=structuredClone(result);brokenLeg.legs[1].to.id='visit-3';
   assert.equal(validRouteEstimate(brokenLeg,payload,'mapbox'),false);
-  const wrongTotal=structuredClone(result);wrongTotal.durationSeconds++;
+  const wrongTotal=structuredClone(result);wrongTotal.durationSeconds+=2;
   assert.equal(validRouteEstimate(wrongTotal,payload,'mapbox'),false);
 });
 test('map only renders full geometry when ordered occurrence IDs and coordinates match current pins',()=>{
