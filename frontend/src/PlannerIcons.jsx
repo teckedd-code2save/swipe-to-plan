@@ -32,7 +32,7 @@ export function Icon({name,size=20,...props}) {
 // Shared open-U and sun mark used by the native app.
 export function Sun({size=32}) {return <svg className="outing-sun" width={size} height={size} viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" strokeWidth="8" strokeLinecap="round"><path d="M14 13v20c0 10.5 8 18 18 18s18-7.5 18-18v-5"/><circle cx="50" cy="13" r="4.8" stroke="none" fill="currentColor"/></g></svg>;}
 export const PERSON_COLORS=['#bb613b','#5b7b65','#7768a8','#b18a35','#427e91','#a6687b'];
-export const ACTIVITY_NAMES={coffee:'Cafés',activity:'Discovery',dinner:'A good meal',drinks:'Drinks'};
+export const ACTIVITY_NAMES={coffee:'Coffee',activity:'Discovery',dinner:'A good meal',drinks:'Drinks'};
 export {money,formatMoney} from './money.js';
 export const dateLabel=(date)=>new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
 
