@@ -30,7 +30,7 @@ export function resultPreview(plan) {
   return {
     title:!plan.stops.some(stop=>stop.item)?'Places still to find':missing?'Your outing so far':'Suggested for your outing',
     stops:plan.stops,
-    warnings:warnings.slice(0,1),
+    warnings,
     // Nearby alternatives do not fill the requested visits.
     alternatives:!plan.stops.some(stop=>stop.item)?(plan.nearbySuggestions||[]):[],
   };
