@@ -13,16 +13,22 @@ export function routeLocation(stop) {
 }
 
 export function routeEstimateRequest(leg,mode,startingPoint,capability) {
-  return routeLegEstimateRequest(leg?[leg]:[],mode,startingPoint,capability);
+  if(!routeModes[mode])throw Error('Choose Drive or Walk for an estimate. Compare and Transit open Maps.');
+  const origin=leg?.from?routeLocation(leg.from):startingLocation(startingPoint);
+  const destination=routeLocation(leg?.stop);
+  if(!origin)throw Error(leg?.from?'The previous place has no verified address or coordinates. Try Maps instead.':'Choose your starting point before estimating this journey.');
+  if(!destination)throw Error('A selected place has no verified address or coordinates. Try Maps instead.');
+  if(capability?.coordinatesRequired&&(!origin.coordinates||!destination.coordinates))throw Error(!origin.coordinates?'Choose a starting area with a map pin or use current location. Typed addresses still work in Maps.':'A selected place has no verified map pin. Open directions in Maps.');
+  return {origin,stops:[destination],mode:routeModes[mode]};
 }
 
 export function routeLegEstimateRequest(legs,mode,startingPoint,capability) {
+  if(!routeModes[mode])throw Error('Choose Drive or Walk for an estimate. Compare and Transit open Maps.');
   const origin=startingLocation(startingPoint);
   if(!origin)throw Error('Choose your starting point before estimating this journey.');
   if(!Array.isArray(legs)||legs.length<1||legs.length>3)throw Error('Choose one to three selected stops for a route estimate.');
   const stops=legs.map(leg=>routeLocation(leg?.stop));
   if(stops.some(stop=>!stop))throw Error('A selected place has no verified address or coordinates. Try Maps instead.');
-  if(!routeModes[mode])throw Error('Choose Drive or Walk for an estimate. Compare and Transit open Maps.');
   if(capability?.coordinatesRequired&&(!origin.coordinates||stops.some(stop=>!stop.coordinates)))throw Error(!origin.coordinates?'Choose a starting area with a map pin or use current location. Typed addresses still work in Maps.':'A selected place has no verified map pin. Open directions in Maps.');
   return {origin,stops,mode:routeModes[mode]};
 }
