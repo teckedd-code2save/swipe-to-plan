@@ -10,7 +10,6 @@ import './recommendation-preview.css';
 import './conversation-opening.css';
 import {planTitle} from '../../shared/plan-title.js';
 import './budget-choices.css';
-import {formatMoney} from './money.js';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 
 // Avoid reopening the software keyboard on touch devices when async chat updates render.
@@ -19,8 +18,6 @@ function usesTouchKeyboard(){
 }
 import {Icon,Sun,dateLabel,money,ACTIVITY_NAMES} from './PlannerIcons.jsx';
 import {CircleFaces} from './Circles.jsx';
-import NextSteps from './NextSteps.jsx';
-import AutopilotControl from './AutopilotControl.jsx';
 import {autopilotPhaseText} from './plan-assistance.js';
 
 export default function ChatStudio({onNamedVenue,brief,plan,chat,tool,renderTool,message,onMessage,onSend,busy,configured,owner,guest,connecting,error,revisionFailed,draftChanged,onDismissError,onNew,onSaved,onTool,onOpenPlan,planOpen,onClosePlan,planView,onPlanView,children,notice,joinContent,accountButton,circleName,planCircleName,autopilot,autopilotPhase,onAutopilot,nextSteps,onNextAction,reviewContent,onAcceptBudget,discoveryContent,discovery,discoveryPanel,onPlace,comparisonContent,resultScope='local',resultRevision=0}){
@@ -44,10 +41,8 @@ export default function ChatStudio({onNamedVenue,brief,plan,chat,tool,renderTool
   const currentComparison=chat.findLast(turn=>turn.comparisonKey===currentRecommendationKey);
   const hasCurrentPreview=chat.some(turn=>turn.comparisonKey===currentRecommendationKey||turn.result?.recommendationKey===currentRecommendationKey);
   useEffect(()=>{setMenu(false);setIntro(false);},[resultScope]);
-  const partySize=brief.party.adults+brief.party.children;
   const resultPartySize=plan?plan.request.party.adults+plan.request.party.children:0;
   const resultPeopleLabel=planCircleName||(resultPartySize===1?'1 person':`${resultPartySize} people`);
-  const peopleLabel=circleName||(partySize===1?'Add someone':`${partySize} people`);
   useEffect(()=>{const media=window.matchMedia('(max-width: 1000px)'),change=()=>setCompact(media.matches);media.addEventListener('change',change);return()=>media.removeEventListener('change',change);},[]);
   useEffect(()=>{const root=scroll.current;if(!root)return;if(!chat.length&&!tool){root.scrollTo({top:0,behavior:'instant'});return;}if(readingHistoryRef.current&&!tool&&chat.at(-1)?.role!=='user')return;const active=tool?root.querySelector('[data-active-tool]'):null;const top=active&&active.offsetHeight>root.clientHeight-32?root.scrollTop+(active.querySelector('.cs-tool')||active).getBoundingClientRect().top-root.getBoundingClientRect().top-12:root.scrollHeight;root.scrollTo({top,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});},[chat.length,tool?.id]);
   useEffect(()=>{if(!planOpen)return;const previous=document.activeElement;const target=panel.current?.querySelector('.cs-close-day')||panel.current?.querySelector('button');target?.focus({preventScroll:true});return()=>{if(previous?.isConnected&&!(usesTouchKeyboard()&&previous.matches('input,textarea,[contenteditable="true"]')))previous.focus({preventScroll:true});};},[planOpen]);
