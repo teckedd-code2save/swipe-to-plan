@@ -10,7 +10,6 @@ import './recommendation-preview.css';
 import './conversation-opening.css';
 import {planTitle} from '../../shared/plan-title.js';
 import './budget-choices.css';
-import {formatMoney} from './money.js';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 
 // Avoid reopening the software keyboard on touch devices when async chat updates render.
@@ -19,9 +18,7 @@ function usesTouchKeyboard(){
 }
 import {Icon,Sun,dateLabel,money,ACTIVITY_NAMES} from './PlannerIcons.jsx';
 import {CircleFaces} from './Circles.jsx';
-import NextSteps from './NextSteps.jsx';
 import AutopilotControl from './AutopilotControl.jsx';
-import {autopilotPhaseText} from './plan-assistance.js';
 
 export default function ChatStudio({onNamedVenue,brief,plan,chat,tool,renderTool,message,onMessage,onSend,busy,configured,owner,guest,connecting,error,revisionFailed,draftChanged,onDismissError,onNew,onSaved,onTool,onOpenPlan,planOpen,onClosePlan,planView,onPlanView,children,notice,joinContent,accountButton,circleName,planCircleName,autopilot,autopilotPhase,onAutopilot,nextSteps,onNextAction,reviewContent,onAcceptBudget,discoveryContent,discovery,discoveryPanel,onPlace,comparisonContent,resultScope='local',resultRevision=0}){
   const [menu,setMenu]=useState(false),[compact,setCompact]=useState(()=>window.matchMedia('(max-width: 1000px)').matches);
@@ -37,17 +34,12 @@ export default function ChatStudio({onNamedVenue,brief,plan,chat,tool,renderTool
   const pull=useRef(null),readingHistoryRef=useRef(false);
   const scroll=useRef(null),input=useRef(null),panel=useRef(null),menuRoot=useRef(null);
   const modal=compact&&planOpen&&!!(plan||discovery);
-  const phaseText=autopilotPhaseText[autopilotPhase];
   const readyResults=resultsReady(plan,discovery);
-  const {unseen,feedback}=useResultFeedback({scope:resultScope,resultKey:readyResults.key,revision:resultRevision,busy,failed:revisionFailed,planOpen,label:readyResults.label});
+  const {feedback}=useResultFeedback({scope:resultScope,resultKey:readyResults.key,revision:resultRevision,busy,failed:revisionFailed,planOpen,label:readyResults.label});
   const currentRecommendationKey=recommendationKey(plan);
   const currentComparison=chat.findLast(turn=>turn.comparisonKey===currentRecommendationKey);
   const hasCurrentPreview=chat.some(turn=>turn.comparisonKey===currentRecommendationKey||turn.result?.recommendationKey===currentRecommendationKey);
   useEffect(()=>{setMenu(false);setIntro(false);},[resultScope]);
-  const partySize=brief.party.adults+brief.party.children;
-  const resultPartySize=plan?plan.request.party.adults+plan.request.party.children:0;
-  const resultPeopleLabel=planCircleName||(resultPartySize===1?'1 person':`${resultPartySize} people`);
-  const peopleLabel=circleName||(partySize===1?'Add someone':`${partySize} people`);
   useEffect(()=>{const media=window.matchMedia('(max-width: 1000px)'),change=()=>setCompact(media.matches);media.addEventListener('change',change);return()=>media.removeEventListener('change',change);},[]);
   useEffect(()=>{const root=scroll.current;if(!root)return;if(!chat.length&&!tool){root.scrollTo({top:0,behavior:'instant'});return;}if(readingHistoryRef.current&&!tool&&chat.at(-1)?.role!=='user')return;const active=tool?root.querySelector('[data-active-tool]'):null;const top=active&&active.offsetHeight>root.clientHeight-32?root.scrollTop+(active.querySelector('.cs-tool')||active).getBoundingClientRect().top-root.getBoundingClientRect().top-12:root.scrollHeight;root.scrollTo({top,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});},[chat.length,tool?.id]);
   useEffect(()=>{if(!planOpen)return;const previous=document.activeElement;const target=panel.current?.querySelector('.cs-close-day')||panel.current?.querySelector('button');target?.focus({preventScroll:true});return()=>{if(previous?.isConnected&&!(usesTouchKeyboard()&&previous.matches('input,textarea,[contenteditable="true"]')))previous.focus({preventScroll:true});};},[planOpen]);
@@ -68,6 +60,7 @@ export default function ChatStudio({onNamedVenue,brief,plan,chat,tool,renderTool
     return()=>{clear();el.removeEventListener('touchstart',start);el.removeEventListener('touchmove',move);el.removeEventListener('touchend',end);el.removeEventListener('touchcancel',clear);};
   },[modal,onClosePlan]);
   function action(kind){beginConversation();setMenu(false);onTool(kind);}
+  function openResults(){onPlanView('itinerary');onOpenPlan();}
   function submit(e){e?.preventDefault();if(message.trim()){beginConversation();if(usesTouchKeyboard())input.current?.blur();onSend(message);if(!usesTouchKeyboard())input.current?.focus({preventScroll:true});}}
   function panelKeys(e){if(!planOpen)return;if(e.key==='Escape'){e.preventDefault();onClosePlan();}if(modal&&e.key==='Tab'){const items=[...panel.current.querySelectorAll('button:not(:disabled),a[href],input:not(:disabled),summary,[tabindex="0"]')].filter(el=>el.getClientRects().length&&!['hidden','collapse'].includes(window.getComputedStyle(el).visibility));if(e.shiftKey&&document.activeElement===items[0]){e.preventDefault();items.at(-1)?.focus();}else if(!e.shiftKey&&document.activeElement===items.at(-1)){e.preventDefault();items[0]?.focus();}}}
   function viewKeys(e){
