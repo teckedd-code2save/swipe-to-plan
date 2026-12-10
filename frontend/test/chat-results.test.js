@@ -44,20 +44,24 @@ async function click(name){const node=button(name);assert.ok(node,`Missing butto
 
 function steps(){return {note:'Confirm details with the venue before going.',actions:[{id:'checks',label:'View hours & menus',icon:'list'},{id:'compare',label:'Compare places',icon:'nodes'},{id:'routes',label:'Plan the journey',icon:'map'},{id:'bookings',label:'Prepare bookings',icon:'edit'}]};}
 
-test('all lower context and next actions collapse, retain their state on refresh, and support Escape',async()=>{
- await render({nextSteps:steps()});assert.equal(button('Plan actions').getAttribute('aria-expanded'),'false');assert.equal(document.querySelector('.cs-quick-actions'),null);assert.equal(document.querySelector('.cs-action-content'),null);assert.equal(document.querySelector('.cs-results-ready'),null);
- await click('Plan actions');assert.equal(button('Hide actions').getAttribute('aria-expanded'),'true');assert.equal(document.querySelectorAll('.cs-action-content .cs-next-buttons button').length,4);assert.match(document.querySelector('.cs-action-content').textContent,/Confirm details/);
- await render({resultRevision:2});assert.ok(document.querySelector('.cs-action-content'),'Background updates never choose the user’s collapse state');
- const route=button('Plan the journey');route.focus();await act(async()=>route.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})));
- assert.equal(document.querySelector('.cs-action-content'),null);assert.equal(document.activeElement,button('Plan actions'));
- await click('Plan actions');await click('Hide actions');assert.equal(document.querySelector('.cs-action-content'),null);
+test('composer contains no results shortcut, action drawer, attention notice or autopilot phase',async()=>{
+ await render({nextSteps:steps(),autopilotPhase:'searching'});
+ const composer=document.querySelector('.cs-compose-area');
+ assert.ok(composer);assert.ok(composer.querySelector('.cs-composer'));
+ for(const selector of ['.cs-results-access','.cs-action-drawer','.cs-plan-attention','.cs-autopilot-phase'])assert.equal(composer.querySelector(selector),null);
+ assert.equal(document.querySelector('.cs-quick-actions'),null);assert.equal(document.querySelector('.cs-results-ready'),null);
+ await render({resultRevision:2,busy:true});
+ for(const selector of ['.cs-results-access','.cs-action-drawer','.cs-plan-attention','.cs-autopilot-phase'])assert.equal(composer.querySelector(selector),null);
 });
 
-test('blocked errors, important warnings and confirmation tools stay outside the collapsed area',async()=>{
+test('errors and confirmation tools remain available without restoring the removed composer utility stack',async()=>{
  const error='The shared day changed. Review the latest people before continuing.';
  await render({error,nextSteps:{...steps(),attention:true,note:'A selected visit is missing.'},tool:{id:'permission',kind:'share'},chat:[...props.chat,{id:'permission',role:'assistant',text:'Confirm before sharing.',widget:'share'}],renderTool:()=>React.createElement('button',null,'Confirm sharing')});
- assert.equal(document.querySelector('[role="alert"]').textContent.includes(error),true);assert.equal(document.querySelector('.cs-plan-attention').textContent.includes('missing'),true);assert.ok(button('Confirm sharing'));assert.equal(button('Confirm sharing').closest('.cs-action-drawer'),null);
- await click('Plan actions');await render({busy:true});assert.ok([...document.querySelectorAll('.cs-action-content button')].every(el=>el.disabled));
+ assert.equal(document.querySelector('[role="alert"]').textContent.includes(error),true);assert.ok(button('Confirm sharing'));
+ const composer=document.querySelector('.cs-compose-area');
+ for(const selector of ['.cs-plan-attention','.cs-action-drawer','.cs-results-access','.cs-autopilot-phase'])assert.equal(composer.querySelector(selector),null);
+ await render({busy:true});
+ for(const selector of ['.cs-plan-attention','.cs-action-drawer','.cs-results-access','.cs-autopilot-phase'])assert.equal(composer.querySelector(selector),null);
 });
 
 test('preview retains visit order and repeated venues, counts options separately and opens exact stop details',async()=>{
@@ -104,17 +108,17 @@ test('only successful settled refreshes announce once, including a same-place re
  await render({resultRevision:3});assert.equal(document.querySelector('.cs-result-toast'),refreshed);
 });
 
-test('context switches clear feedback and expanded controls before an account or shared-day change',async()=>{
- await render();await click('Plan actions');assert.ok(document.querySelector('.cs-result-toast'));
+test('context switches clear result feedback without reintroducing composer utilities',async()=>{
+ await render();assert.ok(document.querySelector('.cs-result-toast'));
  for(const scope of ['account-b:day-one','account-b:shared-two','account-b:shared-two:guest']){
-  await render({resultScope:scope});assert.equal(document.querySelector('.cs-result-toast'),null);assert.equal(document.querySelector('.cs-action-content'),null);assert.equal(document.querySelector('.cs-result-sparkles'),null);
-  await click('Plan actions');
+  await render({resultScope:scope});assert.equal(document.querySelector('.cs-result-toast'),null);
+  const composer=document.querySelector('.cs-compose-area');assert.equal(composer.querySelector('.cs-action-drawer'),null);assert.equal(composer.querySelector('.cs-results-access'),null);
  }
- await render({resultScope:'fresh',plan:null,chat:[]});assert.equal(document.querySelector('.cs-result-toast'),null);assert.equal(document.querySelector('.cs-action-content'),null);
+ await render({resultScope:'fresh',plan:null,chat:[]});assert.equal(document.querySelector('.cs-result-toast'),null);
 });
 
-test('a refresh never opens results, steals button focus or jumps a reader to the latest message',async()=>{
- let opened=0;await render({onOpenPlan:()=>opened++});await click('Plan actions');const active=button('Hide actions');
+test('a refresh never opens results, steals composer focus or jumps a reader to the latest message',async()=>{
+ let opened=0;await render({onOpenPlan:()=>opened++});const active=document.querySelector('.cs-composer textarea');active.focus();
  const log=document.querySelector('.cs-messages');Object.defineProperties(log,{scrollHeight:{value:1000,configurable:true},clientHeight:{value:300,configurable:true}});log.scrollTop=10;await act(async()=>log.dispatchEvent(new Event('scroll',{bubbles:true})));scrolls=[];
  await render({busy:true});await render({busy:false,resultRevision:2,chat:[...props.chat,{id:'new',role:'assistant',text:'New result detail.'}]});
  assert.equal(opened,0);assert.equal(document.activeElement,active);assert.equal(scrolls.filter(call=>call.element===log).length,0);
@@ -285,7 +289,7 @@ test('results contain no next-step dashboard or sticky budget footer',async()=>{
 test('new results use a transient toast and burst, never the persistent orange dot',async()=>{
  await render({busy:true});await render({busy:false});
  assert.ok(document.querySelector('.cs-result-toast[role="status"]'));
- assert.ok(document.querySelector('.cs-results-access .cs-result-sparkles[aria-hidden="true"]'));
+ assert.equal(document.querySelector('.cs-results-access'),null);
  assert.equal(document.querySelector('.cs-header .cs-view-day'),null);assert.equal(document.querySelector('.cs-header [aria-label="Your day"]'),null);
  assert.equal(document.querySelector('[aria-label="Updated results"]'),null);
  const css=await readFile(new URL('../src/recommendation-preview.css',import.meta.url),'utf8');
@@ -306,7 +310,7 @@ test('a saved identity assigned during generation does not swallow completion fe
  assert.equal(document.querySelector('.cs-result-toast'),null);
  await render({busy:false});
  assert.ok(document.querySelector('.cs-result-toast'));
- assert.ok(document.querySelector('.cs-results-access .cs-result-sparkles'));
+ assert.equal(document.querySelector('.cs-results-access'),null);
 });
 
 test('identity and completion arriving together announce once and toast opens results',async()=>{
@@ -319,13 +323,13 @@ test('identity and completion arriving together announce once and toast opens re
 });
 
 test('each later successful prompt replaces both cues, even when the venue list repeats',async()=>{
- await render();let toast=document.querySelector('.cs-result-toast'),burst=document.querySelector('.cs-results-access .cs-result-sparkles');
+ await render();let toast=document.querySelector('.cs-result-toast'),burst=null;
  for(const revision of [2,3,4]){
   await render({busy:true});assert.equal(document.querySelector('.cs-result-toast'),null);
   await render({busy:false,resultRevision:revision});
-  const nextToast=document.querySelector('.cs-result-toast'),nextBurst=document.querySelector('.cs-results-access .cs-result-sparkles');
-  assert.ok(nextToast);assert.ok(nextBurst);assert.notEqual(nextToast,toast);assert.notEqual(nextBurst,burst);
-  assert.match(nextToast.textContent,/Results updated/);toast=nextToast;burst=nextBurst;
+  const nextToast=document.querySelector('.cs-result-toast'),nextBurst=null;
+  assert.ok(nextToast);assert.equal(document.querySelector('.cs-results-access'),null);assert.notEqual(nextToast,toast);
+  assert.match(nextToast.textContent,/Results updated/);toast=nextToast;
  }
 });
 
