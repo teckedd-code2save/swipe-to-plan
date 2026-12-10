@@ -273,3 +273,13 @@ body:has(.chat-studio){overflow:hidden;background:#faf9f5}.chat-studio{--cs-pape
  .chat-studio .cs-messages,.chat-studio.has-day .cs-messages{padding-bottom:0}
  .chat-studio .cs-compose-area,.chat-studio.has-day .cs-compose-area{padding-top:0}
 }
+
+/* Keep the mobile composer directly beneath the conversation. The utility
+   stack is available elsewhere; it should not reserve a large band above input. */
+@media(max-width:600px){
+ .chat-studio .cs-compose-area,.chat-studio.has-day .cs-compose-area{padding-top:0}
+ .chat-studio .cs-results-access,
+ .chat-studio .cs-action-drawer,
+ .chat-studio .cs-plan-attention,
+ .chat-studio .cs-autopilot-phase{display:none!important}
+}
