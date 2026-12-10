@@ -13,13 +13,24 @@ export function routeLocation(stop) {
 }
 
 export function routeEstimateRequest(leg,mode,startingPoint,capability) {
+  if(!routeModes[mode])throw Error('Choose Drive or Walk for an estimate. Compare and Transit open Maps.');
   const origin=leg?.from?routeLocation(leg.from):startingLocation(startingPoint);
   const destination=routeLocation(leg?.stop);
   if(!origin)throw Error(leg?.from?'The previous place has no verified address or coordinates. Try Maps instead.':'Choose your starting point before estimating this journey.');
-  if(!destination)throw Error('This place has no verified address or coordinates. Try Maps instead.');
-  if(!routeModes[mode])throw Error('Choose Drive, Walk or Transit for an estimate. Compare opens Maps only.');
-  if(capability?.coordinatesRequired&&(!origin.coordinates||!destination.coordinates))throw Error(!origin.coordinates?'Choose a starting area with a map pin or use current location. Typed addresses still work in Maps.':'This place has no verified map pin. Open directions in Maps.');
+  if(!destination)throw Error('A selected place has no verified address or coordinates. Try Maps instead.');
+  if(capability?.coordinatesRequired&&(!origin.coordinates||!destination.coordinates))throw Error(!origin.coordinates?'Choose a starting area with a map pin or use current location. Typed addresses still work in Maps.':'A selected place has no verified map pin. Open directions in Maps.');
   return {origin,stops:[destination],mode:routeModes[mode]};
+}
+
+export function routeLegEstimateRequest(legs,mode,startingPoint,capability) {
+  if(!routeModes[mode])throw Error('Choose Drive or Walk for an estimate. Compare and Transit open Maps.');
+  const origin=startingLocation(startingPoint);
+  if(!origin)throw Error('Choose your starting point before estimating this journey.');
+  if(!Array.isArray(legs)||legs.length<1||legs.length>3)throw Error('Choose one to three selected stops for a route estimate.');
+  const stops=legs.map(leg=>routeLocation(leg?.stop));
+  if(stops.some(stop=>!stop))throw Error('A selected place has no verified address or coordinates. Try Maps instead.');
+  if(capability?.coordinatesRequired&&(!origin.coordinates||stops.some(stop=>!stop.coordinates)))throw Error(!origin.coordinates?'Choose a starting area with a map pin or use current location. Typed addresses still work in Maps.':'A selected place has no verified map pin. Open directions in Maps.');
+  return {origin,stops,mode:routeModes[mode]};
 }
 
 // Include all plan edits, ordered slot IDs, item IDs, venue IDs, date/time/zone and
@@ -33,14 +44,16 @@ export function routeCapabilityEnabled(capability){return capability?.routeEstim
 export function routeProviderName(provider){return ROUTE_PROVIDERS[provider]?.name||'Route provider';}
 const samePoint=(left,right)=>!!left&&!!right&&['id','entityId','name','address'].every(key=>left[key]===right[key])&&left.coordinates?.lat===right.coordinates?.lat&&left.coordinates?.lng===right.coordinates?.lng;
 export function validRouteEstimate(result,request,provider) {
-  const leg=result?.legs?.[0];
+  const stops=request.stops||[],legs=result?.legs||[],points=[request.origin,...stops];
   return result?.source===provider&&providerSupportsDisplay(provider,'osm')&&result.requestId===request.requestId&&result.itineraryRevision===request.itineraryRevision&&result.mode===request.mode&&
     measurement(result)&&typeof result.measuredAt==='string'&&Number.isFinite(Date.parse(result.measuredAt))&&
     ROUTE_PROVIDERS[provider]?.modes.includes(request.mode)&&result.trafficAware===(request.mode==='DRIVE')&&result.trafficBasis===(request.mode==='DRIVE'?'live_and_typical_where_available':'not_applicable')&&
-    validRouteGeometry(result.geometry,request.origin.coordinates,request.stops[0].coordinates)&&result.departureAt==null&&leg?.departureAt==null&&
+    validRouteGeometry(result.geometry,request.origin.coordinates,stops.at(-1)?.coordinates)&&result.departureAt==null&&
     result.scheduleFeasibility==='not_evaluated'&&result.includesVisitDurations===false&&result.includesPlanningBuffers===false&&
-    result.selectedStops?.length===1&&samePoint(result.selectedStops[0],request.stops[0])&&result.legs?.length===1&&measurement(leg)&&
-    leg.source===provider&&leg.mode===request.mode&&leg.measuredAt===result.measuredAt&&samePoint(leg.from,request.origin)&&samePoint(leg.to,request.stops[0]);
+    stops.length>=1&&stops.length<=3&&result.selectedStops?.length===stops.length&&stops.every((stop,index)=>samePoint(result.selectedStops[index],stop))&&
+    legs.length===stops.length&&legs.every((leg,index)=>measurement(leg)&&leg.source===provider&&leg.mode===request.mode&&leg.measuredAt===result.measuredAt&&leg.departureAt==null&&samePoint(leg.from,points[index])&&samePoint(leg.to,points[index+1]))&&
+    Math.abs(legs.reduce((sum,leg)=>sum+leg.distanceMeters,0)-result.distanceMeters)<=Math.max(1,result.distanceMeters*0.001)&&
+    Math.abs(legs.reduce((sum,leg)=>sum+leg.durationSeconds,0)-result.durationSeconds)<=Math.max(1,result.durationSeconds*0.001);
 }
 
 export function routeEstimateError(error) {

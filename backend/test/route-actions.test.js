@@ -140,7 +140,7 @@ test('repeated intent slots and repeated venues retain their separate identities
 
 test('strict, bounded request schema rejects origins guessed from locality, extra stops and ownership hints', async () => {
   for (const body of [null, [], {}, { ...raw(), origin: undefined }, { ...raw(), origin: { name: 'Planning area' } },
-    { ...raw(), stops: [] }, { ...raw(), stops: null }, { ...raw(), stops: [raw().stops[0], raw().stops[0]] },
+    { ...raw(), stops: [] }, { ...raw(), stops: null }, { ...raw(), stops: [raw().stops[0], raw().stops[0], raw().stops[0], raw().stops[0]] },
     { ...raw(), sourcePlanId: 'not-ownership' }, { ...raw(), visitorId: 'not-ownership' }, { ...raw(), optimize: false },
     { ...raw(), revision: 1 }, { ...raw(), userId: 'not-ownership' }, { ...raw(), mode: 'BICYCLE' }, { ...raw(), mode: 'drive' },
     { ...raw(), mode: null }, { ...raw(), mode: {} }, { ...raw(), origin: { address: 'Fixture', secret: 'no' } },
@@ -322,4 +322,12 @@ test('existing IP limiter bounds provider cost across case, slash and spoofed vi
   }
   const limited = await call('/api/actions/routes/estimate', raw());
   assert.equal(limited.status, 429); assert.equal(limited.body.code, 'rate_limited'); assert.equal(calls, 12);
+});
+
+test('Google Routes refuses multi-stop requests instead of returning a partial first leg', async () => {
+  let calls = 0;
+  const body = { ...raw(), stops: [raw().stops[0], { id: 'third-stop', address: 'Third fixture' }] };
+  await assert.rejects(service(undefined, { fetchImpl: async () => { calls++; return response({ routes: [measuredRoute()] }); } }).estimate(body),
+    { code: 'routes_multi_stop_unsupported', status: 422 });
+  assert.equal(calls, 0);
 });
